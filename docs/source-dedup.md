@@ -1,0 +1,12 @@
+# P061 任务、来源与查重
+
+TP-819-v2 P061，建议仓 thingspanel-connector-tplink-kasa-local，免费。主任务父代理确认 ID/仓名/免费策略，Mac 离线无法重新打开任务清单原件，故实际条目精确复核待办。拟对应固定 evcc 的两项原生 H-Series Smart Plug：
+- [charger/tplink.yaml](https://github.com/evcc-io/evcc/blob/458a0261dd771587cf944ce4dc2971eade9f9942/templates/definition/charger/tplink.yaml) SHA256 9b5bee896431e3ceef32d0d2646034aede27ae2a8d19554ce7edf9c0d6b19a14.
+- [meter/tplink.yaml](https://github.com/evcc-io/evcc/blob/458a0261dd771587cf944ce4dc2971eade9f9942/templates/definition/meter/tplink.yaml) SHA256 8ce14cbaf21c9203315d6f70fe86b86f7da2c8434b75cbe4bcfee8fa5a5067ab.
+- 同一 immutable commit 的 [connection.go](https://github.com/evcc-io/evcc/blob/458a0261dd771587cf944ce4dc2971eade9f9942/meter/tplink/connection.go)、[types.go](https://github.com/evcc-io/evcc/blob/458a0261dd771587cf944ce4dc2971eade9f9942/meter/tplink/types.go)、[types_test.go](https://github.com/evcc-io/evcc/blob/458a0261dd771587cf944ce4dc2971eade9f9942/meter/tplink/types_test.go) 确认 TCP9999 4-byte big-endian length, rolling XOR IV171, 两种数值字段布局与 HS110(EU) ENE sysinfo。固定 LICENSE MIT 已保留；这里仅采用已公开协议事实独立编写有界整帧读取和映射，不复制原实现或任何带现场信息的样本。避免其基于非零 fallback 的歧义。
+- [TP-Link HS110 官方产品](https://www.tp-link.com/us/home-networking/smart-plug/hs110/) 和 [Energy Monitoring FAQ](https://www.tp-link.com/us/support/faq/2410/) 确认计量功能；厂商并未确认旧 wire 是正式支持的公开 API，不声称厂商批准或认证。
+- [python-kasa protocol documentation](https://github.com/python-kasa/python-kasa/blob/master/docs/source/topics.md) 区分 legacy IOT XOR TCP9999 与新版 KLAP/AES HTTP；不同硬件/固件可能不支持旧协议。新版认证明确不在此处实现/尝试/绕过，设备原生开放旧协议时才由有权限所有者使用。
+
+2026-12-28 CST 公共 GitHub API 搜索 repositories 和 issues(PR) "tplink","kasa","tp-link" org ThingsPanel 均 total_count=0；公开资源中心 https://r.thingspanel.cn/api/market/plugins 20 个 approved 增量条目均无匹配。未能查完整 Mac 本地、私有仓、未审核市场，必须在恢复后再次精确查重，不能据此预建远程空仓。已有 P001 HTTP GET 无法实现固定二进制 TCP 9999；已有 HA/MQTT 需要实际桥接设备，非原生固定 local wire。独立 schema/稳定 MAC 识别、严格 ENE 计量映射符合本任务，未复造 generic HTTP/MQTT。没有开发 HS300 或 Tapo 控制/新版认证。
+- 官方 Kit pinned main 432df3714ec7e8718b458be5a1629ce65c58633a service-go，go.sum 从该公开 raw exact cmp 通过；Go SDK v1.1.0。
+- 仅复用公开 P001 cb80cab0f874824e4af2f2d309614c023914072f Apache service lifecycle/reconcile/MQTT 与隔离官方验收脚手架，改为固定 Legacy TCP。新增 P061 尚未赋予新开源许可。SDK 精确版本 fa39f24ea7bdcbe781029ec515713e7804250134 的公开 owner-authored grant PR#1 b9d144ebf337200717dd606f10512f69ebc5607b（open）与原 LICENSE_SCOPE 复制保留，第三方及标准库 LICENSE/PATENTS 通过真实 Docker build image 保留。

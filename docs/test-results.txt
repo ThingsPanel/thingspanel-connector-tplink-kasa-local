@@ -1,0 +1,22 @@
+?   	github.com/ThingsPanel/thingspanel-connector-tplink-kasa-local/cmd/mock-service	[no test files]
+?   	github.com/ThingsPanel/thingspanel-connector-tplink-kasa-local/internal/fixture	[no test files]
+=== RUN   TestLocalMQTTBroker
+--- PASS: TestLocalMQTTBroker (0.07s)
+=== RUN   TestOldAndMilliFrames
+--- PASS: TestOldAndMilliFrames (0.00s)
+=== RUN   TestFrameBoundsAndReadOnly
+--- PASS: TestFrameBoundsAndReadOnly (0.00s)
+=== RUN   TestFaultsModelAndStrictZero
+--- PASS: TestFaultsModelAndStrictZero (0.01s)
+=== RUN   TestScopeAndIdentity
+--- PASS: TestScopeAndIdentity (0.00s)
+=== RUN   TestSDKBindingLifecycle
+2026/12/28 04:53:10 WARN upstream poll or mapping unavailable
+--- PASS: TestSDKBindingLifecycle (0.00s)
+=== RUN   TestActualSDKHTTPAndMockManagement
+--- PASS: TestActualSDKHTTPAndMockManagement (0.00s)
+PASS
+ok  	github.com/ThingsPanel/thingspanel-connector-tplink-kasa-local	0.088s
+
+Go race/vet/build PASS
+Linux AMD64/ARM64 binary cross build PASS; not container or registry images.

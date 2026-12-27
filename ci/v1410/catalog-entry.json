@@ -1,0 +1,39 @@
+{
+  "id": "tplink-kasa-local",
+  "version": "1.0.0",
+  "kind": "service",
+  "description": "TP-Link Kasa legacy HS110 native read-only",
+  "image_id": "__IMAGE_ID__",
+  "image_platform": "linux/amd64",
+  "entrypoint": "/app",
+  "args": [],
+  "env": [
+    "CONNECTOR_SERVICE_IDENTIFIER=tplink-kasa-local",
+    "THINGSPANEL_BACKEND_URL=http://backend:9999",
+    "KASA_ALLOWED_CIDRS=172.31.219.240/32,172.31.219.241/32",
+    "CONNECTOR_INSTANCE_ID=tplink-kasa-local-lab-1",
+    "TP_MQTT_BROKER=tcp://mosquitto:1883"
+  ],
+  "health": {
+    "port": 9001,
+    "path": "/health"
+  },
+  "platform": {
+    "binding": "none",
+    "service_identifier": "tplink-kasa-local",
+    "http_port": 9001,
+    "service_plugin": {
+      "name": "tplink-kasa-local",
+      "service_type": 2,
+      "description": "TP-Link Kasa legacy HS110 native read-only",
+      "config": {
+        "sub_topic_prefix": "plugin/tplink-kasa-local/",
+        "http_address": "{alias}:{http_port}"
+      }
+    },
+    "network_alias": "tplink-kasa-local"
+  },
+  "identity": {
+    "token_env": "TP_PLUGIN_RUNTIME_TOKEN"
+  }
+}
