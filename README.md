@@ -45,4 +45,4 @@ curl -fsS --get http://127.0.0.1:19001/api/v1/plugin/device/list \
   --data-urlencode "voucher@examples/legacy-fixture-voucher.json"
 ```
 
-官方安装需要签名 catalog、有实际镜像 ID/架构、真实受管 runtime token、授权 broker ACL 与网络边界。候选 manifest/catalog 的镜像值不能用于发布。真实平台验收通过后才能认定官方安装/绑定/历史数据/解绑。详见 [验收记录](docs/acceptance.md) 与 [来源查重](docs/source-dedup.md)。继承 P001 Apache-2.0 范围及 SDK 权利人精准 grant、第三方 notice 保留；P061 新增代码另行许可待项目权利方决定，免费不代表授权新许可。
+官方安装需要签名 catalog、有实际镜像 ID/架构、真实受管 runtime token、授权 broker ACL 与网络边界。候选 manifest/catalog 的镜像值不能用于发布。真实平台验收通过后才能认定官方安装/绑定/历史数据/解绑。详见 [验收记录](docs/acceptance.md) 与 [来源查重](docs/source-dedup.md)。继承 P001 Apache-2.0 范围及 SDK 权利人精准 grant、第三方 notice 保留；P061 免费基础第一方代码已获权利人 Apache-2.0 授权，范围见 LICENSE_SCOPE.md。

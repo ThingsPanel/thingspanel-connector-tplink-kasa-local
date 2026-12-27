@@ -13,6 +13,7 @@ COPY --from=build /usr/local/go/LICENSE /licenses/third-party/go-stdlib-LICENSE.
 COPY --from=build /usr/local/go/PATENTS /licenses/third-party/go-stdlib-PATENTS.txt
 COPY LICENSE NOTICE /licenses/
 COPY licenses/ /licenses/third-party/
+COPY LICENSE LICENSE_SCOPE.md NOTICE /licenses/thingspanel-first-party/
 USER 10001
 EXPOSE 9001 18081
 ENTRYPOINT ["/app"]
