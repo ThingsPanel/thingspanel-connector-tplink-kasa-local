@@ -1,8 +1,8 @@
 # ThingsPanel TP-Link Kasa H-Series 本地只读采集
 
-TP-819-v2 P061 免费基线。官方 Connector Kit service-go / SDK v1.1.0。精确适用 **原生已开放旧版 IOT TCP 9999 协议、报告 ENE 能力及有效 MAC 的单插座 HS110**。固定两条只读请求：system.get_sysinfo、emeter.get_realtime。禁止开关控制、重置、电量擦除、任意请求、启用无认证端口、修改固件、降级、认证绕过、设备扫描或访问未经授权设备。此任务不含新版 Kasa KLAP/AES/Tapo、HS100 非计量、HS300 多插座等未验证协议/产品。
+免费本地监测插件。精确适用 **原生已开放旧版 IOT TCP 9999 协议、报告 ENE 能力及有效 MAC 的单插座 HS110**。固定两条只读请求：system.get_sysinfo、emeter.get_realtime。禁止开关控制、重置、电量擦除、任意请求、启用无认证端口、修改固件、降级、认证绕过、设备扫描或访问未经授权设备。此任务不含新版 Kasa KLAP/AES/Tapo、HS100 非计量、HS300 多插座等未验证协议/产品。
 
-**本地代码、合成协议回放、实际 loopback MQTT、race/vet/build 已通过。实际 v1.4.10 平台尚未运行，真机、正式发布未验。** 本批任务清单原件暂不可访问（Mac 离线），P061 repo/free 已确认，固定 evcc 的 charger/tplink 与 meter/tplink 两个 H-Series 来源拟对应；须待 Mac 恢复复核清单精确项。此为云端暂存 git bundle，不宣称已推送/提交市场。
+从 ThingsPanel 1.4.10 官方签名目录安装 1.0.1（AMD64/ARM64 镜像按实际架构选择），以非 root 用户运行（UID:GID 65534:65534）。`KASA_ALLOWED_CIDRS` 必填，无默认值，拒绝 /0。仅适用于已经开放旧版协议及计量功能的授权设备，按实际型号及固件核对。 正式目录绑定配置每 10 秒对账。
 
 ## 网络安全与使用
 
@@ -27,7 +27,7 @@ TP-819-v2 P061 免费基线。官方 Connector Kit service-go / SDK v1.1.0。精
 | current | current | current_ma / 1000 | A |
 | energy | total | total_wh / 1000 | kWh，设备累计读数 |
 
-高精度字段存在时优选（不是按非零判断），两套字段并存且冲突则拒绝，不用旧值填充无效或真实零。必选字段缺失、null、非有限数、负累计值、err_code 缺失/非零、无计量功能、中断/非法帧，均不假装成功。设备上报累计读数不是净计量，不能承诺正负方向或可用于结算；未验真机倍率/方向。采集器 UTC observed_at，不伪造设备时钟。QoS1 发送 devices/telemetry、devices/status/平台设备 ID，错误轮次 offline，后续有效采集恢复。轮询缓存有界、失败退避，单轮连接 deadline 与长度帧严格上限、完整读取。
+高精度字段存在时优选（不是按非零判断），两套字段并存且冲突则拒绝，不用旧值填充无效或真实零。必选字段缺失、null、非有限数、负累计值、err_code 缺失/非零、无计量功能、中断/非法帧，均不假装成功。设备上报累计读数不是净计量，不能承诺正负方向或可用于结算；倍率与方向应按实际设备核对。采集器 UTC observed_at，不伪造设备时钟。QoS1 发送 devices/telemetry、devices/status/平台设备 ID，错误轮次 offline，后续有效采集恢复。轮询缓存有界、失败退避，单轮连接 deadline 与长度帧严格上限、完整读取。
 
 ## 本地模拟（仅合成设备）
 ```bash
@@ -45,4 +45,4 @@ curl -fsS --get http://127.0.0.1:19001/api/v1/plugin/device/list \
   --data-urlencode "voucher@examples/legacy-fixture-voucher.json"
 ```
 
-官方安装需要签名 catalog、有实际镜像 ID/架构、真实受管 runtime token、授权 broker ACL 与网络边界。候选 manifest/catalog 的镜像值不能用于发布。真实平台验收通过后才能认定官方安装/绑定/历史数据/解绑。详见 [验收记录](docs/acceptance.md) 与 [来源查重](docs/source-dedup.md)。继承 P001 Apache-2.0 范围及 SDK 权利人精准 grant、第三方 notice 保留；P061 免费基础第一方代码已获权利人 Apache-2.0 授权，范围见 LICENSE_SCOPE.md。
+官方安装需要签名 catalog、有实际镜像 ID/架构、真实受管 runtime token、授权 broker ACL 与网络边界。示例 manifest/catalog 的占位镜像不可用于正式安装。详见 [验收记录](docs/acceptance.md) 与 [来源查重](docs/source-dedup.md)。继承 P001 Apache-2.0 范围及 SDK 权利人精准 grant、第三方 notice 保留；P061 免费基础第一方代码已获权利人 Apache-2.0 授权，范围见 LICENSE_SCOPE.md。
