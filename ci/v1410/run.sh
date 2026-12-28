@@ -124,16 +124,20 @@ printf '%s  %s\n' 'baf9c6f92c012e97fe4797d029ffd16b3484ccbbcb097ff580699ccd08473
 chmod 700 "$BASE/private/tp-agent-linux-amd64"
 note 'PASS official unmodified linux/amd64 Agent SHA256 baf9c6f92c012e97fe4797d029ffd16b3484ccbbcb097ff580699ccd08473656 (release plugin-connectors-v1.0.2; architecture-specific binary, no embedded VCS revision)'
 # Build only a local image. No login, push, registry publication, or marketplace calls.
-step build-local-image docker build --platform linux/amd64 -t "$TP819_PROJECT-p061:local" "$REPO"
+[[ "${TP819_CANDIDATE_IMAGE:-}" =~ ^ghcr\.io/thingspanel/thingspanel-connector-tplink-kasa-local@sha256:[a-f0-9]{64}$ ]]
+step pull-exact-candidate docker pull --platform linux/amd64 "$TP819_CANDIDATE_IMAGE"
+step tag-exact-candidate docker tag "$TP819_CANDIDATE_IMAGE" "$TP819_PROJECT-p061:local"
+note "PASS exact public candidate $TP819_CANDIDATE_IMAGE"
+
 STAGE=image-policy
 IMAGE=$(docker image inspect "$TP819_PROJECT-p061:local" --format '{{.Id}}')
 [[ "$IMAGE" =~ ^sha256:[0-9a-f]{64}$ ]]
 python3 - "$IMAGE" <<'PY' > "$BASE/private/image-policy.log" 2>&1
 import json,subprocess,sys
 x=json.loads(subprocess.check_output(['docker','image','inspect',sys.argv[1]]))[0]; assert x['Os']=='linux' and x['Architecture']=='amd64'
-c=x['Config']; assert not c.get('Labels') and not c.get('Volumes') and not c.get('OnBuild')
+c=x['Config']; assert c.get('User')=='65534:65534' and c.get('Entrypoint')==['/app'] and not any(c.get(k) for k in ('Labels','Volumes','OnBuild','Cmd'))
 PY
-note "PASS local image $IMAGE linux/amd64; no labels/volumes/onbuild"
+note "PASS local image $IMAGE linux/amd64; UID/GID 65534:65534; no labels/volumes/onbuild/cmd"
 # Signed operator catalog with a unique key for this disposable runner only.
 step lab-signing-key openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$BASE/private/trust/lab-only-key.pem"
 step lab-public-root openssl pkey -in "$BASE/private/trust/lab-only-key.pem" -pubout -out "$BASE/private/trust/lab-only-root.pem"
@@ -160,6 +164,8 @@ python3 "$CI/install_evidence.py" "$BASE/private/install.log" >> "$E"
 python3 "$CI/activation_evidence.py" >> "$E"
 if ((install_rc)); then exit "$install_rc"; fi
 note 'PASS official API install state enabled; not merely a health probe'
+step exact-runtime-policy python3 "$CI/verify_running_policy.py" "$IMAGE"
+note 'PASS actual activated container exact registry candidate image, UID/GID 65534:65534, read-only rootfs, all caps dropped, no new privileges, explicit fixture CIDR'
 step actual-tenant-discovery-bind python3 "$CI/p061_bind.py"
 step refresh-broker-scope python3 tools/scope_sync.py once --stack-dir "$PWD"
 STAGE=actual-readback-unbind

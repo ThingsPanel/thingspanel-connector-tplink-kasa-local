@@ -1,6 +1,6 @@
 {
   "id": "tplink-kasa-local",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "service",
   "description": "TP-Link Kasa legacy HS110 native read-only",
   "image_id": "__IMAGE_ID__",
@@ -10,7 +10,6 @@
   "env": [
     "CONNECTOR_SERVICE_IDENTIFIER=tplink-kasa-local",
     "THINGSPANEL_BACKEND_URL=http://backend:9999",
-    "KASA_ALLOWED_CIDRS=172.31.219.240/32,172.31.219.241/32",
     "CONNECTOR_INSTANCE_ID=tplink-kasa-local-lab-1",
     "TP_MQTT_BROKER=tcp://mosquitto:1883"
   ],
@@ -35,5 +34,13 @@
   },
   "identity": {
     "token_env": "TP_PLUGIN_RUNTIME_TOKEN"
+  },
+  "env_user": {
+    "KASA_ALLOWED_CIDRS": {
+      "required": true,
+      "secret": false,
+      "description": "Operator-approved exact device/API destination CIDRs, comma separated; /0 forbidden. No shared management or cloud metadata networks. Required explicit value.",
+      "pattern": "[0-9A-Fa-f:.]+/(?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])(?: *, *[0-9A-Fa-f:.]+/(?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))*"
+    }
   }
 }

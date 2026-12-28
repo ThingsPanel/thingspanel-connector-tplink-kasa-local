@@ -4,9 +4,9 @@ metadata:
   name: tplink-kasa-local
   displayName: "TP-Link Kasa H-Series 本地只读"
   connectorKey: tplink-kasa-local
-  version: "1.0.0"
+  version: "1.0.1"
 spec:
-  image: registry.example.com/thingspanel/tplink-kasa-local:1.0.0
+  image: registry.example.com/thingspanel/tplink-kasa-local:1.0.1
   httpPort: 9001
   healthCheckPath: /health
   mqttTopicPrefix: "plugin/tplink-kasa-local/"
@@ -18,7 +18,7 @@ spec:
     LOG_LEVEL: "info"
     SERVICE_SYNC_INTERVAL: "60s"
     # Operator must replace with actual approved device/API target CIDRs.
-    KASA_ALLOWED_CIDRS: "192.0.2.10/32"
+    KASA_ALLOWED_CIDRS: ""
   resources:
     cpuRequest: "100m"
     memoryRequest: "64Mi"

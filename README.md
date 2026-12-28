@@ -46,3 +46,7 @@ curl -fsS --get http://127.0.0.1:19001/api/v1/plugin/device/list \
 ```
 
 官方安装需要签名 catalog、有实际镜像 ID/架构、真实受管 runtime token、授权 broker ACL 与网络边界。候选 manifest/catalog 的镜像值不能用于发布。真实平台验收通过后才能认定官方安装/绑定/历史数据/解绑。详见 [验收记录](docs/acceptance.md) 与 [来源查重](docs/source-dedup.md)。继承 P001 Apache-2.0 范围及 SDK 权利人精准 grant、第三方 notice 保留；P061 免费基础第一方代码已获权利人 Apache-2.0 授权，范围见 LICENSE_SCOPE.md。
+
+## 1.0.1 原版目录兼容性测试候选（非正式发布）
+
+仅测试独立分支，不改变已审批 1.0.0 镜像或正式目录。按原版打包器要求使用 UID/GID 65534:65534，运营方必须显式填写 KASA_ALLOWED_CIDRS 精确批准的设备目标 CIDR，无默认值、拒绝 /0，未配置时不启动托管插件。隔离实验台经官方 API 显式提供 fixture CIDR，非生产默认配置。Go 业务源代码不变。正式目录白名单扩展、签名与平台发布须另行验证。
