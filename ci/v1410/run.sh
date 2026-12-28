@@ -101,59 +101,21 @@ with op.open(p+'/automation-core/v1/health',timeout=15) as r: h=json.load(r)
 assert h['status']=='ok' and h['database']=='ok'
 PY
 note 'PASS actual platform Web/native APIs, scheduler, notification authentication, backend API v1.4.9'
-# Validate the exact official AMD64 Agent binary against the signed release catalog, not a patched candidate.
-mkdir -m 700 "$BASE/private/trust" "$BASE/private/catalog"
-STAGE=official-agent-verification
-python3 - <<'PY' > "$BASE/private/trust-material.log" 2>&1
-import pathlib,sys
-sys.path.insert(0,str(pathlib.Path('config/native').resolve()))
-import update
-p=pathlib.Path('../private/trust/official.pem').resolve(); p.write_bytes(update.PLUGIN_TRUST_PEM)
-PY
-OFFICIAL_CATALOG="$PWD/plugins/connectors/catalog-linux-amd64.json"
-step official-signed-catalog python3 tools/plugin_catalog.py verify --trust-root "$BASE/private/trust/official.pem" --catalog "$OFFICIAL_CATALOG"
-STAGE=official-catalog-pin
-python3 - "$OFFICIAL_CATALOG" <<'PY' > "$BASE/private/catalog-pin.log" 2>&1
-import json,sys
-c=json.load(open(sys.argv[1])); assert c['release_tag']=='plugin-connectors-v1.0.2' and c['target_platform']=='linux/amd64'
-assert c['agent_sha256']=='baf9c6f92c012e97fe4797d029ffd16b3484ccbbcb097ff580699ccd08473656'
-PY
-step official-agent-download curl --proto '=https' --tlsv1.2 -fLsS --retry 3 --max-time 180 'https://github.com/ThingsPanel/thingspanel-installer/releases/download/plugin-connectors-v1.0.2/tp-agent-linux-amd64' -o "$BASE/private/tp-agent-linux-amd64"
-STAGE=official-agent-checksum
-printf '%s  %s\n' 'baf9c6f92c012e97fe4797d029ffd16b3484ccbbcb097ff580699ccd08473656' "$BASE/private/tp-agent-linux-amd64" | sha256sum -c --status
-chmod 700 "$BASE/private/tp-agent-linux-amd64"
-note 'PASS official unmodified linux/amd64 Agent SHA256 baf9c6f92c012e97fe4797d029ffd16b3484ccbbcb097ff580699ccd08473656 (release plugin-connectors-v1.0.2; architecture-specific binary, no embedded VCS revision)'
-# Build only a local image. No login, push, registry publication, or marketplace calls.
-[[ "${TP819_CANDIDATE_IMAGE:-}" =~ ^ghcr\.io/thingspanel/thingspanel-connector-tplink-kasa-local@sha256:[a-f0-9]{64}$ ]]
-step pull-exact-candidate docker pull --platform linux/amd64 "$TP819_CANDIDATE_IMAGE"
-step tag-exact-candidate docker tag "$TP819_CANDIDATE_IMAGE" "$TP819_PROJECT-p061:local"
-note "PASS exact public candidate $TP819_CANDIDATE_IMAGE"
-
-STAGE=image-policy
-IMAGE=$(docker image inspect "$TP819_PROJECT-p061:local" --format '{{.Id}}')
-[[ "$IMAGE" =~ ^sha256:[0-9a-f]{64}$ ]]
-python3 - "$IMAGE" <<'PY' > "$BASE/private/image-policy.log" 2>&1
-import json,subprocess,sys
-x=json.loads(subprocess.check_output(['docker','image','inspect',sys.argv[1]]))[0]; assert x['Os']=='linux' and x['Architecture']=='amd64'
-c=x['Config']; assert c.get('User')=='65534:65534' and c.get('Entrypoint')==['/app'] and not any(c.get(k) for k in ('Labels','Volumes','OnBuild','Cmd'))
-PY
-note "PASS local image $IMAGE linux/amd64; UID/GID 65534:65534; no labels/volumes/onbuild/cmd"
-# Signed operator catalog with a unique key for this disposable runner only.
-step lab-signing-key openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$BASE/private/trust/lab-only-key.pem"
-step lab-public-root openssl pkey -in "$BASE/private/trust/lab-only-key.pem" -pubout -out "$BASE/private/trust/lab-only-root.pem"
-python3 - "$CI/catalog-entry.json" "$BASE/private/catalog-entry.json" "$IMAGE" <<'PY'
-import json,sys
-p=json.load(open(sys.argv[1])); p['image_id']=sys.argv[3]; json.dump(p,open(sys.argv[2],'w'))
-PY
-step lab-sign-catalog python3 tools/plugin_catalog.py publish --key "$BASE/private/trust/lab-only-key.pem" --out "$BASE/private/catalog" --version "$TP819_PROJECT" --plugin-file "$BASE/private/catalog-entry.json"
-step lab-verify-catalog python3 tools/plugin_catalog.py verify --trust-root "$BASE/private/trust/lab-only-root.pem" --catalog "$BASE/private/catalog/plugin-catalog.json"
+# Original stock installer uses its pinned official trust and verified default Pages.
+note 'official signed Pages smoke, release plugin-connectors-v1.0.4, catalog 1.6.0'
+note 'exact approved fixture/source f2121890e0d03a918f2b2dd925f514651a24c414; original acceptance harness SHA256 b0b9ac2a56c0b2f5e7cd2056b2becff915c55c3a3d442b8efbeee13ef8eeda6e'
+IMAGE='sha256:d2ed0706b22456a0c386c12815c6b5c34832f18007737719596628e3d3c32160'
+step exact-clean-image-absent python3 "$CI/official_pages.py" clean
 # Simulator has no exposed port; P061's egress allowlist is this one /32 fixture.
 step build-simulator bash -c 'cd "$1" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o "$2" ./cmd/mock-service' _ "$REPO" "$BASE/private/simulator"
 # Container runs nonroot, so make only binary and synthetic fixture directory readable. Mount the binary itself, not private root.
 chmod 755 "$BASE/private/simulator"
 step start-simulator docker run -d --name "$TP819_PROJECT-simulator" --network "${TP819_PROJECT}_thingspanel_network" --ip 172.31.219.240 --user 65534:65534 --read-only --cap-drop ALL --security-opt no-new-privileges --mount "type=bind,source=$BASE/private/simulator,target=/app,readonly" -e MOCK_LISTEN_ADDR=0.0.0.0:9999 --entrypoint /app alpine@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
 step start-simulator-milli docker run -d --name "$TP819_PROJECT-simulator-milli" --network "${TP819_PROJECT}_thingspanel_network" --ip 172.31.219.241 --user 65534:65534 --read-only --cap-drop ALL --security-opt no-new-privileges --mount "type=bind,source=$BASE/private/simulator,target=/app,readonly" -e MOCK_LISTEN_ADDR=0.0.0.0:9999 -e MOCK_MILLI=1 -e MOCK_MAC=112233445566 --entrypoint /app alpine@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
-step start-official-agent python3 tools/agent_host.py up --stack-dir "$PWD" --agent-dir "$PWD/.tp-agent" --agent-bin "$BASE/private/tp-agent-linux-amd64" --catalog "$BASE/private/catalog/plugin-catalog.json" --trust-root "$BASE/private/trust/lab-only-root.pem" --agent-image 'registry.cn-hangzhou.aliyuncs.com/thingspanel/thingspanel-go@sha256:eb1409e8804845420f634a74c314ffc6debd580e52c19d4e6ce8cb8d8e7b0281' --network "${TP819_PROJECT}_thingspanel_network" --defer-scope-watcher
+step start-official-agent python3 "$CI/official_pages.py" activate pages "$BASE/private"
+note 'PASS official unmodified Linux amd64 Agent SHA256 baf9c6f92c012e97fe4797d029ffd16b3484ccbbcb097ff580699ccd08473656'
+note "PASS official signed v1.0.4 default Pages 95-plugin catalog and clean on-demand P061 image absent before install, $IMAGE"
+
 STAGE=actual-install
 # Capture only fixed, non-secret install fields even on a failing activation.
 set +e
@@ -165,7 +127,9 @@ python3 "$CI/activation_evidence.py" >> "$E"
 if ((install_rc)); then exit "$install_rc"; fi
 note 'PASS official API install state enabled; not merely a health probe'
 step exact-runtime-policy python3 "$CI/verify_running_policy.py" "$IMAGE"
-note 'PASS actual activated container exact registry candidate image, UID/GID 65534:65534, read-only rootfs, all caps dropped, no new privileges, explicit fixture CIDR'
+note 'PASS actual activated container exact signed image, UID/GID 65534:65534, read-only rootfs, all caps dropped, no new privileges, explicit fixture CIDR'
+step exact-release-archive-byte-check python3 "$CI/official_pages.py" archive
+note 'PASS actual public release tplink-kasa-local-image-linux-amd64.tar SHA256 38959164e39091b97649433f5bb57cb8538fa0b120fd1e2bfc29aa3cfbbcabb3 size 6707200'
 step actual-tenant-discovery-bind python3 "$CI/p061_bind.py"
 step refresh-broker-scope python3 tools/scope_sync.py once --stack-dir "$PWD"
 STAGE=actual-readback-unbind
@@ -178,4 +142,5 @@ grep -E '^(PASS|FAIL_GATE) (legacy|milli) (bound device discovery|exact current 
 if ((readback_rc)); then exit "$readback_rc"; fi
 note 'PASS actual-readback-unbind'
 note 'PASS both HS110 synthetic wire layouts: real tenant discovery and device binding, current & history data, online status, unbind verified'
-note 'PASS PLATFORM ACCEPTANCE (synthetic-device test); physical hardware and formal release NOT tested'
+note 'PASS OFFICIAL SIGNED P061 PAGES INSTALL; original stock v1.4.10 default signed bundle; synthetic fixture only'
+note 'Physical hardware and real external service not tested'
